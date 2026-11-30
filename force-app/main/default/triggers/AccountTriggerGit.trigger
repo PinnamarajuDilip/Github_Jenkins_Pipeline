@@ -1,5 +1,5 @@
 trigger AccountTriggerGit on Account (before insert, before update) {
--- new line for git pull
+// new line for git pull
     for (Account acc : Trigger.new) {
 
         // Validate Annual Revenue
