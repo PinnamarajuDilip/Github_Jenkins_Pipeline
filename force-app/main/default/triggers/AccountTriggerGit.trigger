@@ -1,5 +1,6 @@
 trigger AccountTriggerGit on Account (before insert, before update) {
 // new line for git pull
+// for deature-development branch testing
     for (Account acc : Trigger.new) {
 
         // Validate Annual Revenue
