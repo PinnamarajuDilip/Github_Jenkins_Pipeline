@@ -1,32 +1,46 @@
 @isTest
 private class AccountTriggerGitTest {
 
-    // // Test Case 1: Valid Account Insert
-    // @isTest
-    // static void testValidAccountInsert() {
+    // Test Case 1: Valid Account Insert
+    @isTest
+    static void testValidAccountInsert() {
 
-    //     Account acc = new Account(
-    //         Name = 'Test Account',
-    //         Industry = 'Technology',
-    //         Rating = 'Cold',
-    //         AnnualRevenue = 500000,
-    //         NumberOfEmployees = 100
-    //     );
+        Account acc = new Account(
+            Name = 'Test Account',
+            Industry = 'Technology',
+            Rating = 'Cold',
+            AnnualRevenue = 500000,
+            NumberOfEmployees = 100
+        );
 
-    //     Test.startTest();
-    //     insert acc;
-    //     Test.stopTest();
+        Test.startTest();
+        insert acc;
+        Test.stopTest();
 
-    //     Account result = [
-    //         SELECT Name, Industry, Rating
-    //         FROM Account
-    //         WHERE Id = :acc.Id
-    //     ];
+        Account result = [
+            SELECT Name, Industry, Rating
+            FROM Account
+            WHERE Id = :acc.Id
+        ];
 
-    //     System.assertEquals('Test Account', result.Name);
-    //     System.assertEquals('Technology', result.Industry);
-    //     System.assertEquals('Cold', result.Rating);
-    // }
+        System.assertEquals(
+            'Test Account',
+            result.Name,
+            'Account name should remain unchanged.'
+        );
+
+        System.assertEquals(
+            'Technology',
+            result.Industry,
+            'Existing Industry should remain unchanged.'
+        );
+
+        System.assertEquals(
+            'Cold',
+            result.Rating,
+            'Existing Rating should remain unchanged.'
+        );
+    }
 
 
     // Test Case 2: Default Industry
@@ -34,7 +48,8 @@ private class AccountTriggerGitTest {
     static void testDefaultIndustry() {
 
         Account acc = new Account(
-            Name = 'Industry Test'
+            Name = 'Industry Test',
+            Industry = null
         );
 
         Test.startTest();
@@ -47,30 +62,40 @@ private class AccountTriggerGitTest {
             WHERE Id = :acc.Id
         ];
 
-        System.assertEquals('Other', result.Industry);
+        System.assertEquals(
+            'Other',
+            result.Industry,
+            'Default Industry should be Other.'
+        );
     }
 
 
-    // // Test Case 3: Default Rating
-    // @isTest
-    // static void testDefaultRating() {
+    // Test Case 3: Default Rating
+    @isTest
+    static void testDefaultRating() {
 
-    //     Account acc = new Account(
-    //         Name = 'Rating Test'
-    //     );
+        Account acc = new Account(
+            Name = 'Rating Test',
+            Rating = null,
+            AnnualRevenue = 500000
+        );
 
-    //     Test.startTest();
-    //     insert acc;
-    //     Test.stopTest();
+        Test.startTest();
+        insert acc;
+        Test.stopTest();
 
-    //     Account result = [
-    //         SELECT Rating
-    //         FROM Account
-    //         WHERE Id = :acc.Id
-    //     ];
+        Account result = [
+            SELECT Rating
+            FROM Account
+            WHERE Id = :acc.Id
+        ];
 
-    //     System.assertEquals('Warm', result.Rating);
-    // }
+        System.assertEquals(
+            'Warm',
+            result.Rating,
+            'Default Rating should be Warm.'
+        );
+    }
 
 
     // Test Case 4: High Annual Revenue
@@ -79,6 +104,7 @@ private class AccountTriggerGitTest {
 
         Account acc = new Account(
             Name = 'High Revenue Account',
+            Rating = 'Cold',
             AnnualRevenue = 2000000
         );
 
@@ -92,7 +118,11 @@ private class AccountTriggerGitTest {
             WHERE Id = :acc.Id
         ];
 
-        System.assertEquals('Hot', result.Rating);
+        System.assertEquals(
+            'Hot',
+            result.Rating,
+            'High revenue Account should have Hot Rating.'
+        );
     }
 
 
@@ -106,10 +136,15 @@ private class AccountTriggerGitTest {
         );
 
         Test.startTest();
-        Database.SaveResult result = Database.insert(acc, false);
+        Database.SaveResult result =
+            Database.insert(acc, false);
         Test.stopTest();
 
-        System.assertEquals(false, result.isSuccess());
+        System.assertEquals(
+            false,
+            result.isSuccess(),
+            'Negative Annual Revenue should not be allowed.'
+        );
 
         System.assertEquals(
             'Annual Revenue cannot be negative.',
@@ -128,10 +163,15 @@ private class AccountTriggerGitTest {
         );
 
         Test.startTest();
-        Database.SaveResult result = Database.insert(acc, false);
+        Database.SaveResult result =
+            Database.insert(acc, false);
         Test.stopTest();
 
-        System.assertEquals(false, result.isSuccess());
+        System.assertEquals(
+            false,
+            result.isSuccess(),
+            'Negative employee count should not be allowed.'
+        );
 
         System.assertEquals(
             'Number of Employees cannot be negative.',
@@ -146,6 +186,7 @@ private class AccountTriggerGitTest {
 
         Account acc = new Account(
             Name = 'Boundary Account',
+            Rating = 'Warm',
             AnnualRevenue = 1000000
         );
 
@@ -159,7 +200,11 @@ private class AccountTriggerGitTest {
             WHERE Id = :acc.Id
         ];
 
-        System.assertEquals('Hot', result.Rating);
+        System.assertEquals(
+            'Hot',
+            result.Rating,
+            'Revenue equal to 1000000 should produce Hot Rating.'
+        );
     }
 
 
@@ -169,6 +214,7 @@ private class AccountTriggerGitTest {
 
         Account acc = new Account(
             Name = 'Update Revenue Account',
+            Rating = 'Warm',
             AnnualRevenue = 500000
         );
 
@@ -186,7 +232,11 @@ private class AccountTriggerGitTest {
             WHERE Id = :acc.Id
         ];
 
-        System.assertEquals('Hot', result.Rating);
+        System.assertEquals(
+            'Hot',
+            result.Rating,
+            'Rating should become Hot after revenue increases.'
+        );
     }
 
 
@@ -204,10 +254,15 @@ private class AccountTriggerGitTest {
         acc.AnnualRevenue = -10000;
 
         Test.startTest();
-        Database.SaveResult result = Database.update(acc, false);
+        Database.SaveResult result =
+            Database.update(acc, false);
         Test.stopTest();
 
-        System.assertEquals(false, result.isSuccess());
+        System.assertEquals(
+            false,
+            result.isSuccess(),
+            'Update with negative revenue should fail.'
+        );
 
         System.assertEquals(
             'Annual Revenue cannot be negative.',
@@ -226,6 +281,8 @@ private class AccountTriggerGitTest {
 
             accounts.add(new Account(
                 Name = 'Bulk Account ' + i,
+                Industry = null,
+                Rating = null,
                 AnnualRevenue = 2000000
             ));
         }
@@ -246,12 +303,25 @@ private class AccountTriggerGitTest {
             WHERE Id IN :accountIds
         ];
 
-        System.assertEquals(200, results.size());
+        System.assertEquals(
+            200,
+            results.size(),
+            'All 200 Accounts should be inserted.'
+        );
 
         for (Account acc : results) {
-            System.assertEquals('Hot', acc.Rating);
-            System.assertEquals('Other', acc.Industry);
+
+            System.assertEquals(
+                'Hot',
+                acc.Rating,
+                'Rating should be Hot for high revenue Accounts.'
+            );
+
+            System.assertEquals(
+                'Other',
+                acc.Industry,
+                'Default Industry should be Other.'
+            );
         }
     }
 }
-

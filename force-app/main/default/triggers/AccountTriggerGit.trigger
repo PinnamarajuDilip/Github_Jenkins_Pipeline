@@ -1,30 +1,14 @@
 trigger AccountTriggerGit on Account (before insert, before update) {
-// new line for git pull
-// for deature-development branch testing
+
     for (Account acc : Trigger.new) {
 
         // Validate Annual Revenue
-        if (acc.AnnualRevenue != null && acc.AnnualRevenue < 0) {
+        if (acc.AnnualRevenue != null &&
+            acc.AnnualRevenue < 0) {
+
             acc.AnnualRevenue.addError(
                 'Annual Revenue cannot be negative.'
             );
-        }
-
-        // Set default Industry
-        if (String.isBlank(acc.Industry)) {
-            acc.Industry = 'Other';
-        }
-
-        // Set default Rating
-        if (String.isBlank(acc.Rating)) {
-            acc.Rating = 'Warm';
-        }
-
-        // Set Rating based on Annual Revenue
-        if (acc.AnnualRevenue != null &&
-            acc.AnnualRevenue >= 1000000) {
-
-            acc.Rating = 'Hot';
         }
 
         // Validate Number of Employees
@@ -34,6 +18,23 @@ trigger AccountTriggerGit on Account (before insert, before update) {
             acc.NumberOfEmployees.addError(
                 'Number of Employees cannot be negative.'
             );
+        }
+
+        // Set default Industry
+        if (String.isBlank(acc.Industry)) {
+            acc.Industry = 'Other';
+        }
+
+        // Set Rating based on Annual Revenue
+        if (acc.AnnualRevenue != null &&
+            acc.AnnualRevenue >= 1000000) {
+
+            acc.Rating = 'Hot';
+
+        } else if (String.isBlank(acc.Rating)) {
+
+            // Set default Rating only when Rating is empty
+            acc.Rating = 'Warm';
         }
     }
 }
