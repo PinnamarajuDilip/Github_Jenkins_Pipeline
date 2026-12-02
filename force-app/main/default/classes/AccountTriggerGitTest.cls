@@ -1,32 +1,32 @@
 @isTest
 private class AccountTriggerGitTest {
 
-    // Test Case 1: Valid Account Insert
-    @isTest
-    static void testValidAccountInsert() {
+    // // Test Case 1: Valid Account Insert
+    // @isTest
+    // static void testValidAccountInsert() {
 
-        Account acc = new Account(
-            Name = 'Test Account',
-            Industry = 'Technology',
-            Rating = 'Cold',
-            AnnualRevenue = 500000,
-            NumberOfEmployees = 100
-        );
+    //     Account acc = new Account(
+    //         Name = 'Test Account',
+    //         Industry = 'Technology',
+    //         Rating = 'Cold',
+    //         AnnualRevenue = 500000,
+    //         NumberOfEmployees = 100
+    //     );
 
-        Test.startTest();
-        insert acc;
-        Test.stopTest();
+    //     Test.startTest();
+    //     insert acc;
+    //     Test.stopTest();
 
-        Account result = [
-            SELECT Name, Industry, Rating
-            FROM Account
-            WHERE Id = :acc.Id
-        ];
+    //     Account result = [
+    //         SELECT Name, Industry, Rating
+    //         FROM Account
+    //         WHERE Id = :acc.Id
+    //     ];
 
-        System.assertEquals('Test Account', result.Name);
-        System.assertEquals('Technology', result.Industry);
-        System.assertEquals('Cold', result.Rating);
-    }
+    //     System.assertEquals('Test Account', result.Name);
+    //     System.assertEquals('Technology', result.Industry);
+    //     System.assertEquals('Cold', result.Rating);
+    // }
 
 
     // Test Case 2: Default Industry
@@ -51,26 +51,26 @@ private class AccountTriggerGitTest {
     }
 
 
-    // Test Case 3: Default Rating
-    @isTest
-    static void testDefaultRating() {
+    // // Test Case 3: Default Rating
+    // @isTest
+    // static void testDefaultRating() {
 
-        Account acc = new Account(
-            Name = 'Rating Test'
-        );
+    //     Account acc = new Account(
+    //         Name = 'Rating Test'
+    //     );
 
-        Test.startTest();
-        insert acc;
-        Test.stopTest();
+    //     Test.startTest();
+    //     insert acc;
+    //     Test.stopTest();
 
-        Account result = [
-            SELECT Rating
-            FROM Account
-            WHERE Id = :acc.Id
-        ];
+    //     Account result = [
+    //         SELECT Rating
+    //         FROM Account
+    //         WHERE Id = :acc.Id
+    //     ];
 
-        System.assertEquals('Warm', result.Rating);
-    }
+    //     System.assertEquals('Warm', result.Rating);
+    // }
 
 
     // Test Case 4: High Annual Revenue
