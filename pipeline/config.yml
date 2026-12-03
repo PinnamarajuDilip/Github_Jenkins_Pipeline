@@ -1,7 +1,9 @@
+
 global:
   github_url: "PinnamarajuDilip/Github_Jenkins_Pipeline"
   sfdc_api_version: "66.0"
   source_dir: "force-app"
+  manifest_path: "manifest/package.xml"
   timeout: 15
 
 org_specific:
@@ -9,11 +11,12 @@ org_specific:
     settings:
       sfdc_org_alias: "JenkinsDevOrg"
       instance_url: "https://login.salesforce.com"
+      deployment_mode: "manifest"
       test_level: "RunSpecifiedTests"
       test_classes:
         - AccountTriggerGitTest
       static_code_analysis: false
-      auto_deployment: true
+      auto_deployment: false
 
     credentials:
       sfdc_sandbox_username: "SF_Username"
