@@ -109,7 +109,7 @@ pipeline {
                         orgConfig.credentials.sfdc_jwt_key
 
 
-                    echo 'YAML configuration loaded successfully'
+                    echo 'Enterprise YAML configuration loaded from GitHub successfully'
                 }
             }
         }
