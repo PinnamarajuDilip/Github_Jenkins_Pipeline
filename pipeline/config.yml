@@ -1,0 +1,21 @@
+global:
+  github_url: "PinnamarajuDilip/Github_Jenkins_Pipeline"
+  sfdc_api_version: "66.0"
+  source_dir: "force-app"
+  timeout: 15
+
+org_specific:
+  main:
+    settings:
+      sfdc_org_alias: "JenkinsDevOrg"
+      instance_url: "https://login.salesforce.com"
+      test_level: "RunSpecifiedTests"
+      test_classes:
+        - AccountTriggerGitTest
+      static_code_analysis: false
+      auto_deployment: false
+
+    credentials:
+      sfdc_sandbox_username: "SF_Username"
+      sfdc_sandbox_consumer_key: "SF_Client_ID"
+      sfdc_jwt_key: "SF_JWT_KEY"
