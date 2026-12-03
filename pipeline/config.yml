@@ -13,7 +13,7 @@ org_specific:
       test_classes:
         - AccountTriggerGitTest
       static_code_analysis: false
-      auto_deployment: false
+      auto_deployment: true
 
     credentials:
       sfdc_sandbox_username: "SF_Username"
