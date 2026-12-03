@@ -88,7 +88,7 @@ pipeline {
                         orgConfig.settings.test_level
 
                     env.TEST_CLASSES =
-                        orgConfig.settings.test_classes.join(',')
+                        (orgConfig.settings.test_classes ?: []).join(' ')
 
                     env.STATIC_CODE_ANALYSIS =
                         orgConfig.settings.static_code_analysis.toString()
@@ -109,7 +109,7 @@ pipeline {
                         orgConfig.credentials.sfdc_jwt_key
 
 
-                    echo 'Enterprise YAML configuration loaded from GitHub successfully'
+                    echo 'YAML configuration loaded successfully'
                 }
             }
         }
@@ -212,21 +212,138 @@ pipeline {
                 '''
             }
         }
+
+
+        stage('Deployment Validation and Apex Testing') {
+
+            steps {
+
+                script {
+
+                    if (!(env.TEST_LEVEL in [
+                        'NoTestRun',
+                        'RunSpecifiedTests',
+                        'RunLocalTests',
+                        'RunAllTestsInOrg'
+                    ])) {
+                        error('Invalid Salesforce test level')
+                    }
+
+                    if (env.TEST_LEVEL == 'RunSpecifiedTests' &&
+                        !env.TEST_CLASSES?.trim()) {
+                        error('No Apex test classes specified')
+                    }
+
+                    env.TEST_ARGUMENTS =
+                        env.TEST_LEVEL == 'RunSpecifiedTests'
+                        ? "--tests ${env.TEST_CLASSES}"
+                        : ''
+
+                    timeout(
+                        time: env.SF_TIMEOUT.toInteger() + 5,
+                        unit: 'MINUTES'
+                    ) {
+
+                        bat '''
+                        @echo off
+
+                        echo ===== DEPLOYMENT VALIDATION =====
+
+                        call sf project deploy start ^
+                        --source-dir "%SOURCE_DIR%" ^
+                        --target-org "%SF_ORG_ALIAS%" ^
+                        --api-version "%SF_API_VERSION%" ^
+                        --test-level "%TEST_LEVEL%" ^
+                        %TEST_ARGUMENTS% ^
+                        --dry-run ^
+                        --wait "%SF_TIMEOUT%" ^
+                        --json > validation-result.json
+
+                        exit /b %ERRORLEVEL%
+                        '''
+                    }
+                }
+            }
+        }
+
+
+        stage('Deployment Quality Gate') {
+
+            steps {
+
+                script {
+
+                    def report = readJSON file: 'validation-result.json'
+
+                    def result = report.result
+
+                    if (report.status != 0 ||
+                        result?.status != 'Succeeded' ||
+                        result?.success != true) {
+
+                        error('Deployment validation did not complete successfully')
+                    }
+
+                    def testsCompleted =
+                        result.numberTestsCompleted ?: 0
+
+                    def testErrors =
+                        result.numberTestErrors ?: 0
+
+                    def componentErrors =
+                        result.numberComponentErrors ?: 0
+
+                    echo '===== QUALITY GATE SUMMARY ====='
+
+                    echo "Validation Status: ${result.status}"
+
+                    echo "Tests Completed: ${testsCompleted}"
+
+                    echo "Test Errors: ${testErrors}"
+
+                    echo "Component Errors: ${componentErrors}"
+
+                    if (testErrors > 0 || componentErrors > 0) {
+                        error('Quality Gate Failed')
+                    }
+
+                    if (env.TEST_LEVEL != 'NoTestRun' &&
+                        testsCompleted == 0) {
+                        error('Expected Apex tests were not executed')
+                    }
+
+                    echo 'Quality Gate Passed'
+                }
+            }
+        }
     }
 
 
     post {
 
         success {
-            echo 'GitHub-driven Salesforce pipeline successful'
+
+            echo 'Salesforce validation completed successfully'
+
+            echo 'No metadata was permanently deployed'
         }
 
         failure {
+
             echo 'Pipeline execution failed'
+
+            echo 'Deployment validation or an earlier stage failed'
         }
 
         always {
+
+            archiveArtifacts(
+                artifacts: 'validation-result.json',
+                allowEmptyArchive: true
+            )
+
             echo "Build Number: ${env.BUILD_NUMBER}"
+
             echo "Final Build Status: ${currentBuild.currentResult}"
         }
     }
