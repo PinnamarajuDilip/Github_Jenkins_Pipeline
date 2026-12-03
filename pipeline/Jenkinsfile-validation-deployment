@@ -1,0 +1,233 @@
+
+pipeline {
+
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        skipDefaultCheckout(true)
+    }
+
+    stages {
+
+        stage('Checkout Source Code') {
+
+            steps {
+
+                script {
+
+                    def scmVars = checkout scm
+
+                    env.SELECTED_BRANCH = scmVars.GIT_BRANCH
+                        .replaceFirst(/^origin\//, '')
+
+                    echo "Git Branch: ${env.SELECTED_BRANCH}"
+
+                    echo "Git Commit: ${scmVars.GIT_COMMIT}"
+                }
+            }
+        }
+
+
+        stage('Verify Configuration File') {
+
+            steps {
+
+                script {
+
+                    if (!fileExists('pipeline/config.yml')) {
+                        error('YAML configuration file not found')
+                    }
+
+                    echo 'YAML configuration file found'
+                }
+            }
+        }
+
+
+        stage('Load YAML Configuration') {
+
+            steps {
+
+                script {
+
+                    def config = readYaml file: 'pipeline/config.yml'
+
+                    def globalConfig = config.global
+
+                    def orgConfig =
+                        config.org_specific[env.SELECTED_BRANCH]
+
+                    if (orgConfig == null) {
+                        error("Configuration not found for branch: ${env.SELECTED_BRANCH}")
+                    }
+
+
+                    // Global configuration
+
+                    env.SF_API_VERSION =
+                        globalConfig.sfdc_api_version.toString()
+
+                    env.SOURCE_DIR =
+                        globalConfig.source_dir
+
+                    env.SF_TIMEOUT =
+                        globalConfig.timeout.toString()
+
+
+                    // Salesforce environment settings
+
+                    env.SF_ORG_ALIAS =
+                        orgConfig.settings.sfdc_org_alias
+
+                    env.SF_INSTANCE_URL =
+                        orgConfig.settings.instance_url
+
+                    env.TEST_LEVEL =
+                        orgConfig.settings.test_level
+
+                    env.TEST_CLASSES =
+                        orgConfig.settings.test_classes.join(',')
+
+                    env.STATIC_CODE_ANALYSIS =
+                        orgConfig.settings.static_code_analysis.toString()
+
+                    env.AUTO_DEPLOYMENT =
+                        orgConfig.settings.auto_deployment.toString()
+
+
+                    // Dynamic credential references
+
+                    env.SF_USERNAME_CRED =
+                        orgConfig.credentials.sfdc_sandbox_username
+
+                    env.SF_CLIENT_ID_CRED =
+                        orgConfig.credentials.sfdc_sandbox_consumer_key
+
+                    env.SF_JWT_KEY_CRED =
+                        orgConfig.credentials.sfdc_jwt_key
+
+
+                    echo 'YAML configuration loaded successfully'
+                }
+            }
+        }
+
+
+        stage('Display Environment Configuration') {
+
+            steps {
+
+                echo "Branch: ${env.SELECTED_BRANCH}"
+
+                echo "Salesforce Org: ${env.SF_ORG_ALIAS}"
+
+                echo "Instance URL: ${env.SF_INSTANCE_URL}"
+
+                echo "API Version: ${env.SF_API_VERSION}"
+
+                echo "Source Directory: ${env.SOURCE_DIR}"
+
+                echo "Timeout: ${env.SF_TIMEOUT}"
+
+                echo "Test Level: ${env.TEST_LEVEL}"
+
+                echo "Test Classes: ${env.TEST_CLASSES}"
+
+                echo "Static Code Analysis: ${env.STATIC_CODE_ANALYSIS}"
+
+                echo "Auto Deployment: ${env.AUTO_DEPLOYMENT}"
+            }
+        }
+
+
+        stage('Verify Salesforce CLI') {
+
+            steps {
+
+                bat 'sf --version'
+            }
+        }
+
+
+        stage('Salesforce JWT Authentication') {
+
+            steps {
+
+                withCredentials([
+
+                    string(
+                        credentialsId: env.SF_CLIENT_ID_CRED,
+                        variable: 'CLIENT_ID'
+                    ),
+
+                    string(
+                        credentialsId: env.SF_USERNAME_CRED,
+                        variable: 'SF_USER'
+                    ),
+
+                    file(
+                        credentialsId: env.SF_JWT_KEY_CRED,
+                        variable: 'JWT_KEY'
+                    )
+
+                ]) {
+
+                    bat '''
+                    @echo off
+
+                    echo Authenticating Salesforce Org...
+
+                    call sf org login jwt ^
+                    --client-id "%CLIENT_ID%" ^
+                    --jwt-key-file "%JWT_KEY%" ^
+                    --username "%SF_USER%" ^
+                    --instance-url "%SF_INSTANCE_URL%" ^
+                    --alias "%SF_ORG_ALIAS%"
+
+                    if errorlevel 1 exit /b 1
+
+                    echo Salesforce Authentication Successful
+                    '''
+                }
+            }
+        }
+
+
+        stage('Verify Salesforce Connection') {
+
+            steps {
+
+                bat '''
+                @echo off
+
+                call sf data query ^
+                --query "SELECT Id, Name FROM Organization" ^
+                --target-org "%SF_ORG_ALIAS%"
+
+                if errorlevel 1 exit /b 1
+
+                echo Salesforce Connection Verified
+                '''
+            }
+        }
+    }
+
+
+    post {
+
+        success {
+            echo 'GitHub-driven Salesforce pipeline successful'
+        }
+
+        failure {
+            echo 'Pipeline execution failed'
+        }
+
+        always {
+            echo "Build Number: ${env.BUILD_NUMBER}"
+            echo "Final Build Status: ${currentBuild.currentResult}"
+        }
+    }
+}
